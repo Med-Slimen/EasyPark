@@ -1,8 +1,7 @@
-package com.slimene.easypark;
+package com.slimene.easypark.auth;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.TextUtils;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -12,11 +11,14 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.firebase.auth.FirebaseAuth;
 import com.google.android.material.textfield.TextInputLayout;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.slimene.easypark.R;
+import com.slimene.easypark.client.ClientHomeActivity;
+import com.slimene.easypark.model.User;
 import com.slimene.easypark.utils.AuthExceptionHandler;
 import com.slimene.easypark.utils.ValidationUtils;
-import com.google.firebase.firestore.FirebaseFirestore;
 
 public class RegisterActivity extends AppCompatActivity {
 
@@ -81,7 +83,6 @@ public class RegisterActivity extends AppCompatActivity {
                     if (task.isSuccessful() && mAuth.getCurrentUser() != null) {
                         String uid = mAuth.getCurrentUser().getUid();
 
-                        // Default user: role = "client", balance = 0.0, suspended = false
                         User user = new User(uid, fullName, email, "client", 0.0, false);
 
                         db.collection("users").document(uid)
@@ -93,7 +94,6 @@ public class RegisterActivity extends AppCompatActivity {
                                     startActivity(intent);
                                 })
                                 .addOnFailureListener(e -> {
-                                    // Fix orphan account
                                     mAuth.getCurrentUser().delete().addOnCompleteListener(deleteTask -> {
                                         setLoading(false);
                                         mAuth.signOut();

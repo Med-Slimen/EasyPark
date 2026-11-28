@@ -15,7 +15,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.EasyPark">
         <activity
-            android:name=".MainActivity"
+            android:name=".auth.MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -25,47 +25,47 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".ClientHomeActivity"
+            android:name=".auth.RegisterActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".ClientWalletActivity"
+            android:name=".client.ClientHomeActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".ClientParkingMapActivity"
+            android:name=".client.ClientWalletActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".ClientReservationActivity"
+            android:name=".client.ClientParkingMapActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".AgentDashboardActivity"
+            android:name=".client.ClientReservationActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".AgentGridActivity"
+            android:name=".client.ClientVehiclesActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".RegisterActivity"
+            android:name=".client.ClientHistoryActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".ClientVehiclesActivity"
+            android:name=".agent.AgentDashboardActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".ClientHistoryActivity"
+            android:name=".agent.AgentGridActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".AdminUsersActivity"
+            android:name=".admin.AdminUsersActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".ProfileActivity"
+            android:name=".profile.ProfileActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity

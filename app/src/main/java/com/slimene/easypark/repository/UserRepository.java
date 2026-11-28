@@ -3,7 +3,7 @@ package com.slimene.easypark.repository;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
-import com.slimene.easypark.User;
+import com.slimene.easypark.model.User;
 
 import java.util.ArrayList;
 import java.util.List;

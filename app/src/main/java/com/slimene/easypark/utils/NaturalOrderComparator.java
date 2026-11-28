@@ -1,6 +1,6 @@
 package com.slimene.easypark.utils;
 
-import com.slimene.easypark.ParkingSpot;
+import com.slimene.easypark.model.ParkingSpot;
 import java.util.Comparator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

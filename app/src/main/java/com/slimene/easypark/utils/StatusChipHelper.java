@@ -2,8 +2,8 @@ package com.slimene.easypark.utils;
 
 import android.content.Context;
 import androidx.core.content.ContextCompat;
-import com.slimene.easypark.AppConfig;
-import com.slimene.easypark.ParkingSpot;
+import com.slimene.easypark.model.AppConfig;
+import com.slimene.easypark.model.ParkingSpot;
 import com.slimene.easypark.R;
 
 public class StatusChipHelper {

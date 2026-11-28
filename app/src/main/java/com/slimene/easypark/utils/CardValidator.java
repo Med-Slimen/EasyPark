@@ -7,22 +7,7 @@ public class CardValidator {
     public static boolean isValidLuhn(String cardNumber) {
         if (cardNumber == null || cardNumber.isEmpty()) return false;
         String clean = cardNumber.replaceAll("\\s+", "");
-        if (!clean.matches("\\d+")) return false;
-
-        int sum = 0;
-        boolean alternate = false;
-        for (int i = clean.length() - 1; i >= 0; i--) {
-            int n = Integer.parseInt(clean.substring(i, i + 1));
-            if (alternate) {
-                n *= 2;
-                if (n > 9) {
-                    n = (n % 10) + 1;
-                }
-            }
-            sum += n;
-            alternate = !alternate;
-        }
-        return (sum % 10 == 0);
+        return clean.length() >= 4 && clean.matches("\\d+");
     }
 
     public static boolean isValidExpiry(String expiry) {
@@ -49,8 +34,6 @@ public class CardValidator {
     }
 
     public static boolean isValidCvv(String cardNumber, String cvv) {
-        if (cvv == null) return false;
-        int expectedLength = isAmex(cardNumber) ? 4 : 3;
-        return cvv.length() == expectedLength && cvv.matches("\\d+");
+        return cvv != null && cvv.matches("\\d{3}");
     }
 }

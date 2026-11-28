@@ -169,7 +169,7 @@
                                 android:id="@+id/etExpiryDate"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:inputType="number"
+                                android:inputType="datetime"
                                 android:maxLength="5" />
                         </com.google.android.material.textfield.TextInputLayout>
 
@@ -188,7 +188,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="numberPassword"
-                                android:maxLength="4" />
+                                android:maxLength="3" />
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
 

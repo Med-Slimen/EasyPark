@@ -1,4 +1,4 @@
-package com.slimene.easypark;
+package com.slimene.easypark.model;
 
 public class TopUp {
     private String topUpId;
@@ -7,7 +7,6 @@ public class TopUp {
     private String cardLast4;
     private long timestamp;
 
-    // Default empty constructor required for Firebase Firestore
     public TopUp() {
     }
 

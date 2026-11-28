@@ -1,4 +1,4 @@
-package com.slimene.easypark;
+package com.slimene.easypark.model;
 
 import com.google.firebase.firestore.IgnoreExtraProperties;
 
@@ -12,7 +12,6 @@ public class User {
     private boolean suspended;
     private String activeSpotId;
 
-    // Default empty constructor required for Firebase Firestore
     public User() {
     }
 

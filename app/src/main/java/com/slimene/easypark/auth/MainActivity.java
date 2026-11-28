@@ -1,4 +1,4 @@
-package com.slimene.easypark;
+package com.slimene.easypark.auth;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -15,6 +15,11 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
+import com.slimene.easypark.R;
+import com.slimene.easypark.admin.AdminUsersActivity;
+import com.slimene.easypark.agent.AgentDashboardActivity;
+import com.slimene.easypark.client.ClientHomeActivity;
+import com.slimene.easypark.model.User;
 import com.slimene.easypark.repository.SessionRepository;
 import com.slimene.easypark.utils.AuthExceptionHandler;
 import com.slimene.easypark.utils.ValidationUtils;
@@ -58,58 +63,54 @@ public class MainActivity extends AppCompatActivity {
         setFormEnabled(false);
         progressBar.setVisibility(View.VISIBLE);
 
-        SessionRepository.getInstance().attach(this, new SessionRepository.SessionCallback() {
-            @Override
-            public void onSessionUpdated(User user, boolean isError, Exception error) {
-                if (isFinishing() || isDestroyed()) return;
+        SessionRepository.getInstance().attach(this, (user, isError, error) -> {
+            if (isFinishing() || isDestroyed()) return;
 
-                if (user != null) {
-                    progressBar.setVisibility(View.GONE);
-                    if (user.isSuspended()) {
-                        setFormEnabled(true);
-                        new AlertDialog.Builder(MainActivity.this)
-                                .setTitle("Compte suspendu")
-                                .setMessage("Votre compte a été suspendu par l'administrateur.")
-                                .setPositiveButton("OK", (dialog, which) -> {
-                                    dialog.dismiss();
-                                    SessionRepository.forceLogout(MainActivity.this);
-                                })
-                                .show();
-                        return;
-                    }
-
-                    Intent intent;
-                    if ("admin".equalsIgnoreCase(user.getRole()) || "agent".equalsIgnoreCase(user.getRole())) {
-                        intent = new Intent(MainActivity.this, AgentDashboardActivity.class);
-                    } else {
-                        intent = new Intent(MainActivity.this, ClientHomeActivity.class);
-                    }
-                    startActivity(intent);
-                    finish();
-                    return;
-                }
-
-                if (isError) {
-                    progressBar.setVisibility(View.GONE);
-                    View rootView = findViewById(android.R.id.content);
-                    if (rootView != null) {
-                        Snackbar.make(rootView, "Erreur de chargement du profil réseau.", Snackbar.LENGTH_INDEFINITE)
-                                .setAction("Réessayer", v -> checkSessionAndNavigate())
-                                .setAction("Se déconnecter", v -> {
-                                    SessionRepository.forceLogout(MainActivity.this);
-                                    setFormEnabled(true);
-                                })
-                                .show();
-                    } else {
-                        setFormEnabled(true);
-                    }
-                    return;
-                }
-
-                // If user is null and no error -> signed out / profile missing
+            if (user != null) {
                 progressBar.setVisibility(View.GONE);
-                setFormEnabled(true);
+                if (user.isSuspended()) {
+                    setFormEnabled(true);
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle("Compte suspendu")
+                            .setMessage("Votre compte a été suspendu par l'administrateur.")
+                            .setPositiveButton("OK", (dialog, which) -> {
+                                dialog.dismiss();
+                                SessionRepository.forceLogout(MainActivity.this);
+                            })
+                            .show();
+                    return;
+                }
+
+                Intent intent;
+                if ("admin".equalsIgnoreCase(user.getRole()) || "agent".equalsIgnoreCase(user.getRole())) {
+                    intent = new Intent(MainActivity.this, AgentDashboardActivity.class);
+                } else {
+                    intent = new Intent(MainActivity.this, ClientHomeActivity.class);
+                }
+                startActivity(intent);
+                finish();
+                return;
             }
+
+            if (isError) {
+                progressBar.setVisibility(View.GONE);
+                View rootView = findViewById(android.R.id.content);
+                if (rootView != null) {
+                    Snackbar.make(rootView, "Erreur de chargement du profil réseau.", Snackbar.LENGTH_INDEFINITE)
+                            .setAction("Réessayer", v -> checkSessionAndNavigate())
+                            .setAction("Se déconnecter", v -> {
+                                SessionRepository.forceLogout(MainActivity.this);
+                                setFormEnabled(true);
+                            })
+                            .show();
+                } else {
+                    setFormEnabled(true);
+                }
+                return;
+            }
+
+            progressBar.setVisibility(View.GONE);
+            setFormEnabled(true);
         });
     }
 

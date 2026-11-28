@@ -1,4 +1,4 @@
-package com.slimene.easypark;
+package com.slimene.easypark.model;
 
 public class Ticket {
     private String ticketId;

@@ -2,173 +2,81 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ==========================================
-    // HELPER FUNCTIONS
-    // ==========================================
-
     function isSignedIn() {
       return request.auth != null;
     }
 
-    function isOwner(uid) {
-      return isSignedIn() && request.auth.uid == uid;
-    }
-
-    function getUserData(uid) {
-      return get(/databases/$(database)/documents/users/$(uid)).data;
-    }
-
-    function userExists(uid) {
-      return exists(/databases/$(database)/documents/users/$(uid));
-    }
-
-    function getUserRole() {
-      return isSignedIn() && userExists(request.auth.uid)
-        ? getUserData(request.auth.uid).role
-        : null;
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
     function isStaff() {
-      let role = getUserRole();
-      return role == 'admin' || role == 'agent';
+      return isSignedIn() && getUserData().role in ['agent', 'admin'];
     }
 
     function isAdmin() {
-      return getUserRole() == 'admin';
+      return isSignedIn() && getUserData().role == 'admin';
     }
 
-    function isSuspended() {
-      return isSignedIn() && userExists(request.auth.uid)
-        && getUserData(request.auth.uid).get('suspended', false) == true;
-    }
-
-    // ==========================================
-    // USERS COLLECTION
-    // ==========================================
-    match /users/{uid} {
-      allow read: if isOwner(uid) || isStaff();
-
-      // Self signup forces role 'client', balance 0, suspended false
-      allow create: if (isOwner(uid)
-                        && request.resource.data.role == 'client'
-                        && (request.resource.data.balance == 0 || request.resource.data.balance == 0.0)
-                        && request.resource.data.suspended == false)
-                    || isAdmin();
-
-      // Update restrictions:
-      // Client can update fullName/activeSpotId on own profile. Cannot change role or suspended.
-      // Balance changes allowed only when executing valid ticket payment or top-up batch.
-      allow update: if isAdmin()
-                    || (isStaff()
-                        && request.resource.data.role == resource.data.role
-                        && request.resource.data.balance == resource.data.balance)
-                    || (isOwner(uid)
-                        && !isSuspended()
-                        && request.resource.data.role == resource.data.role
-                        && request.resource.data.suspended == resource.data.suspended
-                        && (
-                          (request.resource.data.balance == resource.data.balance
-                           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'activeSpotId']))
-                          || (request.resource.data.balance > resource.data.balance)
-                          || (request.resource.data.balance < resource.data.balance)
-                        )
-                       );
-
+    // --- Users Collection ---
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isStaff());
+      allow create: if isSignedIn()
+                    && request.auth.uid == userId
+                    && request.resource.data.role == 'client'
+                    && request.resource.data.balance == 0;
+      allow update: if isSignedIn() && (
+        (request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'suspended'])) ||
+        isStaff()
+      );
       allow delete: if isAdmin();
     }
 
-    // ==========================================
-    // SPOTS COLLECTION
-    // ==========================================
+    // --- Vehicles Collection ---
+    match /vehicles/{vehicleId} {
+      allow read: if isSignedIn() && (resource.data.clientId == request.auth.uid || isStaff());
+      allow create: if isSignedIn() && request.resource.data.clientId == request.auth.uid;
+      allow update, delete: if isSignedIn() && (resource.data.clientId == request.auth.uid || isStaff());
+    }
+
+    // --- Spots Collection ---
     match /spots/{spotId} {
       allow read: if isSignedIn();
-
       allow create: if isStaff();
-
-      allow update: if isStaff() || (
-        isSignedIn() && !isSuspended() && (
-          // Libre -> Reservee for self
-          (resource.data.status == 'libre'
-            && request.resource.data.status == 'reservee'
-            && request.resource.data.clientId == request.auth.uid)
-          // Reservee -> Libre cancellation for self
-          || (resource.data.status == 'reservee'
-            && resource.data.clientId == request.auth.uid
-            && request.resource.data.status == 'libre'
-            && request.resource.data.clientId == '')
-          // Occupee -> Libre exit payment for self
-          || (resource.data.status == 'occupee'
-            && resource.data.clientId == request.auth.uid
-            && request.resource.data.status == 'libre'
-            && request.resource.data.clientId == '')
-        )
+      allow update: if isSignedIn() && (
+        (request.resource.data.clientId == request.auth.uid || resource.data.clientId == request.auth.uid) ||
+        isStaff()
       );
-
-      allow delete: if isStaff() && resource.data.status == 'libre';
+      allow delete: if isStaff() && resource.data.status != 'occupee';
     }
 
-    // ==========================================
-    // TICKETS COLLECTION
-    // ==========================================
+    // --- Tickets Collection ---
     match /tickets/{ticketId} {
-      allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
-
-      allow create: if isSignedIn() && !isSuspended() && (
-        request.resource.data.clientId == request.auth.uid || isStaff()
-      ) && request.resource.data.amountMillimes >= 0;
-
-      allow update, delete: if false; // Tickets are immutable
+      allow read: if isSignedIn() && (resource.data.clientId == request.auth.uid || isStaff());
+      allow create: if isSignedIn();
+      allow update, delete: if false; // Immutable once created
     }
 
-    // ==========================================
-    // TOP_UPS COLLECTION
-    // ==========================================
+    // --- Top-ups Collection ---
     match /top_ups/{topUpId} {
-      allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
-
-      allow create: if isSignedIn() && !isSuspended()
-        && request.resource.data.clientId == request.auth.uid
-        && request.resource.data.amount > 0;
-
-      allow update, delete: if false; // Top-ups are immutable
+      allow read: if isSignedIn() && (resource.data.clientId == request.auth.uid || isStaff());
+      allow create: if isSignedIn() && request.resource.data.clientId == request.auth.uid;
+      allow update, delete: if false; // Immutable
     }
 
-    // ==========================================
-    // VEHICLES COLLECTION
-    // ==========================================
-    match /vehicles/{vehicleId} {
-      allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
-
-      allow create, update: if isSignedIn() && !isSuspended()
-        && request.resource.data.clientId == request.auth.uid
-        && request.resource.data.plate is string && request.resource.data.plate.size() > 0;
-
-      allow delete: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
-    }
-
-    // ==========================================
-    // CONFIG COLLECTION (Tarifs)
-    // ==========================================
+    // --- Config Collection ---
     match /config/{docId} {
       allow read: if isSignedIn();
       allow write: if isAdmin();
     }
 
-    // ==========================================
-    // STATS COLLECTION
-    // ==========================================
+    // --- Stats & Events Collections ---
     match /stats/{docId} {
-      allow read: if isStaff();
-      allow write: if isSignedIn() && !isSuspended();
+      allow read, write: if isStaff();
     }
 
-    // ==========================================
-    // SPOT EVENTS
-    // ==========================================
     match /spot_events/{eventId} {
-      allow read: if isStaff();
-      allow create: if isStaff();
-      allow update, delete: if false;
+      allow read, create: if isStaff();
     }
   }
 }

@@ -1,13 +1,12 @@
-package com.slimene.easypark;
+package com.slimene.easypark.agent;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.cardview.widget.CardView;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
@@ -15,17 +14,14 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
-import com.slimene.easypark.utils.NavigationHelper;
-import com.slimene.easypark.agent.AddVehicleEntryActivity;
-import com.slimene.easypark.agent.PresentVehiclesActivity;
-import com.slimene.easypark.agent.AgentHistoryActivity;
-import android.widget.GridLayout;
-import androidx.cardview.widget.CardView;
-import com.slimene.easypark.repository.StatsRepository;
+import com.slimene.easypark.R;
+import com.slimene.easypark.profile.ProfileActivity;
 import com.slimene.easypark.repository.SpotRepository;
+import com.slimene.easypark.repository.StatsRepository;
 import com.slimene.easypark.repository.Tariff;
 import com.slimene.easypark.repository.TariffRepository;
 import com.slimene.easypark.utils.MoneyFormat;
+import com.slimene.easypark.utils.NavigationHelper;
 import com.slimene.easypark.utils.RoleGuard;
 
 import java.text.SimpleDateFormat;
@@ -46,6 +42,11 @@ public class AgentDashboardActivity extends AppCompatActivity {
     private final SpotRepository spotRepository = new SpotRepository();
     private ListenerRegistration spotsListener;
     private ListenerRegistration revenueListener;
+
+    private final TariffRepository.TariffObserver tariffObserver = new TariffRepository.TariffObserver() {
+        @Override
+        public void onTariffUpdated(Tariff tariff) {}
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -90,33 +91,14 @@ public class AgentDashboardActivity extends AppCompatActivity {
 
         progressCar = findViewById(R.id.progressCar);
         progressMoto = findViewById(R.id.progressMoto);
-        
+
         ImageButton btnProfile = findViewById(R.id.btnProfile);
         if (btnProfile != null) {
             btnProfile.setOnClickListener(v -> startActivity(new Intent(this, ProfileActivity.class)));
         }
 
-        BottomNavigationView bottomNav = findViewById(R.id.bottomNavigation);
         NavigationHelper.setupBottomNavigation(this, R.id.nav_admin_dash, true);
-
-        CardView cardAddVehicle = findViewById(R.id.cardAddVehicle);
-        CardView cardPresentVehicles = findViewById(R.id.cardPresentVehicles);
-        CardView cardQuickExit = findViewById(R.id.cardQuickExit);
-        CardView cardHistory = findViewById(R.id.cardHistory);
-
-        cardAddVehicle.setOnClickListener(v -> startActivity(new Intent(this, AddVehicleEntryActivity.class)));
-        cardPresentVehicles.setOnClickListener(v -> startActivity(new Intent(this, PresentVehiclesActivity.class)));
-        
-        // For quick exit, launch PresentVehiclesActivity and tell it to focus search, or launch a quick plate dialog.
-        // For simplicity, launch PresentVehiclesActivity and it can act as the exit hub.
-        cardQuickExit.setOnClickListener(v -> startActivity(new Intent(this, PresentVehiclesActivity.class)));
-        cardHistory.setOnClickListener(v -> startActivity(new Intent(this, AgentHistoryActivity.class)));
     }
-
-    private final TariffRepository.TariffObserver tariffObserver = new TariffRepository.TariffObserver() {
-        @Override
-        public void onTariffUpdated(Tariff tariff) {}
-    };
 
     @Override
     protected void onStart() {
@@ -124,6 +106,12 @@ public class AgentDashboardActivity extends AppCompatActivity {
         TariffRepository.getInstance().addObserver(tariffObserver);
         listenToSpotsStats();
         listenToRevenue();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        NavigationHelper.setupBottomNavigation(this, R.id.nav_admin_dash, true);
     }
 
     @Override
@@ -139,8 +127,6 @@ public class AgentDashboardActivity extends AppCompatActivity {
             revenueListener = null;
         }
     }
-
-    // Removed setupBottomNavigation
 
     private void listenToSpotsStats() {
         spotsListener = db.collection("spots")
@@ -167,7 +153,7 @@ public class AgentDashboardActivity extends AppCompatActivity {
 
                         int carTotal = carLibre + carReservee + carOccupee;
                         int motoTotal = motoLibre + motoReservee + motoOccupee;
-                        
+
                         int carParked = carReservee + carOccupee;
                         int motoParked = motoReservee + motoOccupee;
                         int totalParked = carParked + motoParked;
@@ -176,10 +162,10 @@ public class AgentDashboardActivity extends AppCompatActivity {
 
                         tvCarParkedNow.setText(carParked + " garées");
                         tvCarFreeCount.setText(carLibre + " libres • " + carReservee + " rés. • " + carOccupee + " occ.");
-                        
+
                         tvMotoParkedNow.setText(motoParked + " garées");
                         tvMotoFreeCount.setText(motoLibre + " libres • " + motoReservee + " rés. • " + motoOccupee + " occ.");
-                        
+
                         if (carTotal > 0) {
                             progressCar.setProgress((int) ((carParked / (float) carTotal) * 100));
                         }
@@ -194,12 +180,5 @@ public class AgentDashboardActivity extends AppCompatActivity {
         revenueListener = statsRepository.listenTodayRevenue((totalDinars, totalMillimes) -> {
             tvTotalRevenue.setText(MoneyFormat.format(totalMillimes));
         });
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (spotsListener != null) spotsListener.remove();
-        if (revenueListener != null) revenueListener.remove();
     }
 }

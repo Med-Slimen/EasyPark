@@ -1,4 +1,4 @@
-package com.slimene.easypark;
+package com.slimene.easypark.client;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -16,6 +16,10 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.slimene.easypark.R;
+import com.slimene.easypark.model.AppConfig;
+import com.slimene.easypark.model.ParkingSpot;
+import com.slimene.easypark.profile.ProfileActivity;
 import com.slimene.easypark.repository.Tariff;
 import com.slimene.easypark.repository.TariffRepository;
 import com.slimene.easypark.utils.MoneyFormat;
@@ -105,6 +109,12 @@ public class ClientHomeActivity extends AppCompatActivity {
         super.onStart();
         TariffRepository.getInstance().addObserver(tariffObserver);
         bannerHandler.post(bannerRunnable);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        NavigationHelper.setupBottomNavigation(this, R.id.nav_home, false);
     }
 
     @Override

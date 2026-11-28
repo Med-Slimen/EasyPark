@@ -20,7 +20,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Transaction;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.slimene.easypark.utils.RoleGuard;
-import com.slimene.easypark.ParkingSpot;
+import com.slimene.easypark.model.ParkingSpot;
 import com.slimene.easypark.R;
 
 import java.util.ArrayList;

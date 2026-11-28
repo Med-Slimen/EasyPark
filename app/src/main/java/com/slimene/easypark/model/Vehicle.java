@@ -1,4 +1,4 @@
-package com.slimene.easypark;
+package com.slimene.easypark.model;
 
 public class Vehicle {
     private String vehicleId;
@@ -7,7 +7,6 @@ public class Vehicle {
     private String brand;
     private String type; // "voiture" or "moto"
 
-    // Default empty constructor required for Firebase Firestore
     public Vehicle() {
     }
 
@@ -16,7 +15,11 @@ public class Vehicle {
         this.clientId = clientId;
         this.plate = plate;
         this.brand = brand;
-        this.type = type;
+        this.type = type != null ? type : "voiture";
+    }
+
+    public Vehicle(String vehicleId, String clientId, String plate, String brand) {
+        this(vehicleId, clientId, plate, brand, "voiture");
     }
 
     public String getVehicleId() {
@@ -52,7 +55,7 @@ public class Vehicle {
     }
 
     public String getType() {
-        return type;
+        return type != null ? type : "voiture";
     }
 
     public void setType(String type) {

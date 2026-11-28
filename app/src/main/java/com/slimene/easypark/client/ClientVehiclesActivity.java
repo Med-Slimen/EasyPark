@@ -1,56 +1,50 @@
-package com.slimene.easypark;
+package com.slimene.easypark.client;
 
-import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
-import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.slimene.easypark.utils.NavigationHelper;
-import androidx.recyclerview.widget.DiffUtil;
-import androidx.recyclerview.widget.ListAdapter;
-import java.util.Objects;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.slimene.easypark.R;
+import com.slimene.easypark.model.Vehicle;
+import com.slimene.easypark.utils.NavigationHelper;
+import com.slimene.easypark.utils.RoleGuard;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.button.MaterialButtonToggleGroup;
-import com.google.android.material.snackbar.Snackbar;
-import com.google.android.material.textfield.TextInputLayout;
-import android.widget.Button;
-import android.widget.ImageView;
-
-import com.slimene.easypark.utils.RoleGuard;
+import java.util.Locale;
+import java.util.Objects;
 
 public class ClientVehiclesActivity extends AppCompatActivity {
 
     private RecyclerView rvVehicles;
-    private TextView tvEmpty;
+    private View emptyState;
     private ProgressBar progressBar;
 
     private VehicleAdapter adapter;
@@ -70,10 +64,11 @@ public class ClientVehiclesActivity extends AppCompatActivity {
 
         RoleGuard.require(this, "client");
 
-
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        toolbar.setNavigationOnClickListener(v -> finish());
 
         rvVehicles = findViewById(R.id.rvVehicles);
-        tvEmpty = findViewById(R.id.tvEmpty);
+        emptyState = findViewById(R.id.emptyState);
         progressBar = findViewById(R.id.progressBar);
         ExtendedFloatingActionButton fabAddVehicle = findViewById(R.id.fabAddVehicle);
         BottomNavigationView bottomNavigation = findViewById(R.id.bottomNavigation);
@@ -95,6 +90,12 @@ public class ClientVehiclesActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        NavigationHelper.setupBottomNavigation(this, R.id.nav_vehicles, false);
+    }
+
+    @Override
     protected void onStop() {
         super.onStop();
         if (vehiclesListener != null) {
@@ -103,15 +104,17 @@ public class ClientVehiclesActivity extends AppCompatActivity {
         }
     }
 
-    // Removed setupBottomNavigation
-
     private void listenToVehicles() {
         if (mAuth.getCurrentUser() == null) return;
         String uid = mAuth.getCurrentUser().getUid();
 
+        progressBar.setVisibility(View.VISIBLE);
+
         vehiclesListener = db.collection("vehicles")
                 .whereEqualTo("clientId", uid)
                 .addSnapshotListener((querySnapshot, error) -> {
+                    progressBar.setVisibility(View.GONE);
+
                     if (error != null) {
                         Toast.makeText(ClientVehiclesActivity.this, "Erreur chargement: " + error.getMessage(), Toast.LENGTH_SHORT).show();
                         return;
@@ -127,10 +130,10 @@ public class ClientVehiclesActivity extends AppCompatActivity {
                         }
 
                         if (vehicleList.isEmpty()) {
-                            tvEmpty.setVisibility(View.VISIBLE);
+                            if (emptyState != null) emptyState.setVisibility(View.VISIBLE);
                             rvVehicles.setVisibility(View.GONE);
                         } else {
-                            tvEmpty.setVisibility(View.GONE);
+                            if (emptyState != null) emptyState.setVisibility(View.GONE);
                             rvVehicles.setVisibility(View.VISIBLE);
                         }
                         adapter.submitList(vehicleList);
@@ -150,7 +153,7 @@ public class ClientVehiclesActivity extends AppCompatActivity {
         Button btnSubmit = view.findViewById(R.id.btnSubmitVehicle);
 
         btnSubmit.setOnClickListener(v -> {
-            String plate = etPlate.getText().toString().trim().toUpperCase();
+            String plate = etPlate.getText().toString().trim().toUpperCase(Locale.US);
             String brand = etBrand.getText().toString().trim();
             String type = toggleGroup.getCheckedButtonId() == R.id.btnTypeMoto ? "moto" : "voiture";
 
@@ -179,41 +182,32 @@ public class ClientVehiclesActivity extends AppCompatActivity {
         db.collection("vehicles").document(vehicleId)
                 .set(vehicle)
                 .addOnSuccessListener(aVoid -> {
-                    // Brief 800ms loading delay
-                    new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                        progressBar.setVisibility(View.GONE);
-                        Toast.makeText(ClientVehiclesActivity.this, "Véhicule ajouté !", Toast.LENGTH_SHORT).show();
-                    }, 800);
+                    progressBar.setVisibility(View.GONE);
+                    Snackbar.make(findViewById(android.R.id.content), "Véhicule " + plate + " ajouté !", Snackbar.LENGTH_SHORT).show();
                 })
                 .addOnFailureListener(e -> {
                     progressBar.setVisibility(View.GONE);
-                    Toast.makeText(ClientVehiclesActivity.this, "Erreur d'ajout: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ClientVehiclesActivity.this, "Erreur enregistrement: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                 });
     }
 
     private void deleteVehicle(Vehicle vehicle) {
-        new AlertDialog.Builder(this)
-                .setTitle("Supprimer le véhicule")
-                .setMessage("Voulez-vous vraiment supprimer le véhicule " + vehicle.getPlate() + " ?")
-                .setPositiveButton("Supprimer", (dialog, which) -> {
-                    db.collection("vehicles").document(vehicle.getVehicleId())
-                            .delete()
-                            .addOnSuccessListener(aVoid -> Toast.makeText(ClientVehiclesActivity.this, "Véhicule supprimé !", Toast.LENGTH_SHORT).show())
-                            .addOnFailureListener(e -> Toast.makeText(ClientVehiclesActivity.this, "Erreur suppression: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+        if (vehicle == null || vehicle.getVehicleId() == null) return;
+
+        progressBar.setVisibility(View.VISIBLE);
+
+        db.collection("vehicles").document(vehicle.getVehicleId())
+                .delete()
+                .addOnSuccessListener(aVoid -> {
+                    progressBar.setVisibility(View.GONE);
+                    Snackbar.make(findViewById(android.R.id.content), "Véhicule supprimé", Snackbar.LENGTH_SHORT).show();
                 })
-                .setNegativeButton("Annuler", (dialog, which) -> dialog.dismiss())
-                .show();
+                .addOnFailureListener(e -> {
+                    progressBar.setVisibility(View.GONE);
+                    Toast.makeText(ClientVehiclesActivity.this, "Erreur suppression: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                });
     }
 
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (vehiclesListener != null) {
-            vehiclesListener.remove();
-        }
-    }
-
-    // RecyclerView Adapter for Vehicles using ListAdapter
     private static class VehicleAdapter extends ListAdapter<Vehicle, VehicleAdapter.ViewHolder> {
 
         private static final DiffUtil.ItemCallback<Vehicle> DIFF_CALLBACK = new DiffUtil.ItemCallback<Vehicle>() {
@@ -263,8 +257,6 @@ public class ClientVehiclesActivity extends AppCompatActivity {
 
             holder.btnDelete.setOnClickListener(view -> deleteListener.onDeleteClick(v));
         }
-
-
 
         static class ViewHolder extends RecyclerView.ViewHolder {
             TextView tvPlate, tvBrand, tvTypeBadge;

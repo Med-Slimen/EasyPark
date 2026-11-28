@@ -19,48 +19,70 @@
         android:layout_above="@id/bottomNavigation"
         android:orientation="vertical">
 
+        <!-- Revenue Summary Header Card -->
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.EasyPark.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_margin="16dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp"
+            app:cardCornerRadius="16dp"
             app:cardBackgroundColor="?attr/colorPrimary">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="20dp">
-                <TextView
-                    android:id="@+id/tvTotalRevenueLabel"
-                    android:layout_width="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="20dp"
+                android:paddingVertical="14dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="Total de la période"
-                    android:textAppearance="@style/TextAppearance.EasyPark.Label"
-                    android:textColor="?attr/colorOnPrimary"
-                    android:alpha="0.8" />
-                <TextView
-                    android:id="@+id/tvTotalRevenue"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="0.000 DT"
-                    android:textAppearance="@style/TextAppearance.EasyPark.Display"
-                    android:textColor="?attr/colorOnPrimary" />
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvTotalRevenueLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Recettes de la période"
+                        android:textAppearance="@style/TextAppearance.EasyPark.Label"
+                        android:textColor="?attr/colorOnPrimary"
+                        android:alpha="0.85"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvTotalRevenue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0.000 DT"
+                        android:textAppearance="@style/TextAppearance.EasyPark.Display"
+                        android:textColor="?attr/colorOnPrimary"
+                        android:textStyle="bold"
+                        android:textSize="22sp" />
+                </LinearLayout>
+
                 <TextView
                     android:id="@+id/tvFilteredTotal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Total affiché : 0.000 DT"
+                    android:text="Filtre : 0.000 DT"
                     android:textAppearance="@style/TextAppearance.EasyPark.Label"
                     android:textColor="?attr/colorOnPrimary"
                     android:alpha="0.9"
-                    android:layout_marginTop="2dp" />
+                    android:textSize="12sp" />
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Time Filter Tabs -->
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/tabLayoutFilter"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:background="?attr/colorSurface"
             app:tabMode="fixed"
             app:tabGravity="fill"
@@ -81,33 +103,36 @@
                 android:text="Tout" />
         </com.google.android.material.tabs.TabLayout>
 
+        <!-- Search Bar -->
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.EasyPark.TextInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="4dp"
             app:endIconMode="clear_text"
-            app:startIconDrawable="@android:drawable/ic_menu_search"
             android:hint="Rechercher par matricule">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etSearch"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:paddingVertical="10dp"
                 android:inputType="text" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- Tickets List Frame -->
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_marginTop="8dp">
+            android:layout_height="match_parent">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvHistory"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
+                android:paddingTop="4dp"
                 android:paddingBottom="16dp" />
 
             <include

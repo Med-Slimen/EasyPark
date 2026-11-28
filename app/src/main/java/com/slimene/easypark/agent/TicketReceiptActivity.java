@@ -11,7 +11,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.slimene.easypark.R;
-import com.slimene.easypark.Ticket;
+import com.slimene.easypark.model.Ticket;
 import com.slimene.easypark.utils.RoleGuard;
 import com.slimene.easypark.utils.MoneyFormat;
 

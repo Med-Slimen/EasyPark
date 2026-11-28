@@ -1,4 +1,4 @@
-package com.slimene.easypark;
+package com.slimene.easypark.agent;
 
 import android.content.Intent;
 import android.graphics.Color;
@@ -7,22 +7,9 @@ import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-
-import com.google.firebase.firestore.DocumentReference;
-import com.slimene.easypark.AppConfig;
-import com.slimene.easypark.utils.NavigationHelper;
-import com.slimene.easypark.utils.RoleGuard;
 import android.widget.Button;
-import android.widget.ImageView;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.snackbar.Snackbar;
-import com.google.android.material.textfield.TextInputLayout;
-import java.util.Locale;
-import com.slimene.easypark.utils.StatusChipHelper;
 import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -30,30 +17,40 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.Transaction;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.Transaction;
+import com.slimene.easypark.R;
+import com.slimene.easypark.model.AppConfig;
+import com.slimene.easypark.model.ParkingSpot;
+import com.slimene.easypark.model.User;
+import com.slimene.easypark.repository.SessionRepository;
+import com.slimene.easypark.repository.SpotRepository;
+import com.slimene.easypark.utils.NavigationHelper;
+import com.slimene.easypark.utils.RoleGuard;
+import com.slimene.easypark.utils.StatusChipHelper;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import androidx.recyclerview.widget.DiffUtil;
-import androidx.recyclerview.widget.ListAdapter;
-import com.slimene.easypark.agent.ExitActivity;
-import com.slimene.easypark.repository.SpotRepository;
-import java.util.Objects;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
+import java.util.Locale;
+import java.util.Objects;
 
 public class AgentGridActivity extends AppCompatActivity {
 
@@ -66,19 +63,17 @@ public class AgentGridActivity extends AppCompatActivity {
     private ListenerRegistration spotsListener;
 
     private Button btnTypeCar, btnTypeMoto;
-    private String selectedParkType = "voiture";
+    private String selectedParkType = "voiture"; // "voiture" or "moto"
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_agent_grid);
 
-        FirebaseAuth        mAuth = FirebaseAuth.getInstance();
+        FirebaseAuth mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
 
         RoleGuard.require(this, "admin", "agent");
-
-
 
         RecyclerView rvAgentGrid = findViewById(R.id.rvAgentGrid);
         rvAgentGrid.setLayoutManager(new GridLayoutManager(this, 3));
@@ -100,14 +95,29 @@ public class AgentGridActivity extends AppCompatActivity {
         });
 
         ExtendedFloatingActionButton fabAddSpot = findViewById(R.id.fabAddSpot);
-        fabAddSpot.setOnClickListener(v -> showAddSpotDialog());
+        SessionRepository.getInstance().attach(this, (user, isError, error) -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (user != null && fabAddSpot != null) {
+                boolean isAdmin = "admin".equalsIgnoreCase(user.getRole());
+                fabAddSpot.setVisibility(isAdmin ? View.VISIBLE : View.GONE);
+            }
+        });
+
+        fabAddSpot.setOnClickListener(v -> {
+            User profile = SessionRepository.getInstance().getCurrentProfile();
+            if (profile != null && "agent".equalsIgnoreCase(profile.getRole())) {
+                Toast.makeText(this, "Seul un administrateur peut ajouter une place.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            showAddSpotDialog();
+        });
 
         allSpotList = new ArrayList<>();
         filteredSpotList = new ArrayList<>();
+
         adapter = new AgentSpotAdapter(this::onAgentSpotClicked);
         rvAgentGrid.setAdapter(adapter);
 
-        BottomNavigationView bottomNav = findViewById(R.id.bottomNavigation);
         NavigationHelper.setupBottomNavigation(this, R.id.nav_admin_grid, true);
     }
 
@@ -118,6 +128,12 @@ public class AgentGridActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        NavigationHelper.setupBottomNavigation(this, R.id.nav_admin_grid, true);
+    }
+
+    @Override
     protected void onStop() {
         super.onStop();
         if (spotsListener != null) {
@@ -125,8 +141,6 @@ public class AgentGridActivity extends AppCompatActivity {
             spotsListener = null;
         }
     }
-
-    // Removed setupBottomNavigation
 
     private void listenToSpots() {
         spotsListener = spotRepository.listenToSpots(new SpotRepository.SpotsCallback() {
@@ -193,7 +207,7 @@ public class AgentGridActivity extends AppCompatActivity {
         }
 
         btnSubmit.setOnClickListener(v -> {
-            String spotId = etSpotId.getText().toString().trim().toUpperCase();
+            String spotId = etSpotId.getText().toString().trim().toUpperCase(Locale.US);
             String type = toggleGroup.getCheckedButtonId() == R.id.btnSpotMoto ? "moto" : "voiture";
 
             if (TextUtils.isEmpty(spotId)) {
@@ -240,7 +254,13 @@ public class AgentGridActivity extends AppCompatActivity {
             // Occupied spots open ExitActivity directly
             startActivity(new Intent(this, ExitActivity.class).putExtra("spotId", spot.getSpotId()));
         } else {
-            // Free spot CRUD options
+            // Free spot
+            User profile = SessionRepository.getInstance().getCurrentProfile();
+            boolean isAdmin = profile != null && "admin".equalsIgnoreCase(profile.getRole());
+            if (!isAdmin) {
+                Toast.makeText(this, "Place " + spot.getSpotId() + " (Libre). Seul un administrateur peut modifier ou supprimer des places.", Toast.LENGTH_SHORT).show();
+                return;
+            }
             showFreeSpotOptionsDialog(spot);
         }
     }
@@ -249,18 +269,18 @@ public class AgentGridActivity extends AppCompatActivity {
         String currentType = spot.getType() != null ? spot.getType() : "voiture";
         boolean isMoto = "moto".equalsIgnoreCase(currentType);
         String targetType = isMoto ? "voiture" : "moto";
-        String changeLabel = "Changer le type en " + targetType.toUpperCase();
+        String changeLabel = "Changer le type en " + targetType.toUpperCase(Locale.US);
 
         String[] options = {changeLabel, "Supprimer cette place"};
 
         new AlertDialog.Builder(this)
-                .setTitle("Place " + spot.getSpotId() + " (" + currentType.toUpperCase() + ") - Libre")
+                .setTitle("Place " + spot.getSpotId() + " (" + currentType.toUpperCase(Locale.US) + ") - Libre")
                 .setItems(options, (dialog, which) -> {
                     if (which == 0) {
                         // Change type
                         db.collection("spots").document(spot.getSpotId())
                                 .update("type", targetType)
-                                .addOnSuccessListener(aVoid -> Toast.makeText(AgentGridActivity.this, "Type modifié en " + targetType.toUpperCase(), Toast.LENGTH_SHORT).show())
+                                .addOnSuccessListener(aVoid -> Toast.makeText(AgentGridActivity.this, "Type modifié en " + targetType.toUpperCase(Locale.US), Toast.LENGTH_SHORT).show())
                                 .addOnFailureListener(e -> Toast.makeText(AgentGridActivity.this, "Erreur: " + e.getMessage(), Toast.LENGTH_SHORT).show());
                     } else if (which == 1) {
                         // Delete spot
@@ -276,29 +296,17 @@ public class AgentGridActivity extends AppCompatActivity {
                 .setTitle("Supprimer la place " + spot.getSpotId())
                 .setMessage("Voulez-vous vraiment supprimer définitivement cette place ?")
                 .setPositiveButton("Supprimer", (dialog, which) -> {
-                    db.runTransaction((Transaction.Function<Void>) transaction -> {
-                        DocumentReference spotRef = db.collection("spots").document(spot.getSpotId());
-                        DocumentSnapshot spotSnap = transaction.get(spotRef);
-
-                        String spotStatus = spotSnap.getString("status");
-                        Long reservedAt = spotSnap.getLong("reservedAt");
-                        boolean isExpired = false;
-                        
-                        if ("reservee".equalsIgnoreCase(spotStatus) && reservedAt != null) {
-                            long maxDurationMillis = AppConfig.MAX_RESERVATION_MINUTES * 60 * 1000L;
-                            if (reservedAt > 0 && System.currentTimeMillis() - reservedAt > maxDurationMillis) {
-                                isExpired = true;
-                            }
+                    spotRepository.deleteSpot(spot.getSpotId(), new SpotRepository.ActionCallback() {
+                        @Override
+                        public void onSuccess() {
+                            Toast.makeText(AgentGridActivity.this, "Place supprimée !", Toast.LENGTH_SHORT).show();
                         }
 
-                        if (!"libre".equalsIgnoreCase(spotStatus) && !isExpired) {
-                            throw new FirebaseFirestoreException("Impossible de supprimer une place non libre.", FirebaseFirestoreException.Code.ABORTED);
+                        @Override
+                        public void onError(Exception e) {
+                            Toast.makeText(AgentGridActivity.this, "Erreur: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                         }
-
-                        transaction.delete(spotRef);
-                        return null;
-                    }).addOnSuccessListener(aVoid -> Toast.makeText(AgentGridActivity.this, "Place " + spot.getSpotId() + " supprimée !", Toast.LENGTH_SHORT).show())
-                      .addOnFailureListener(e -> Toast.makeText(AgentGridActivity.this, "Erreur suppression: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                    });
                 })
                 .setNegativeButton("Annuler", (dialog, which) -> dialog.dismiss())
                 .show();
@@ -308,14 +316,14 @@ public class AgentGridActivity extends AppCompatActivity {
         db.runTransaction((Transaction.Function<Void>) transaction -> {
             DocumentReference spotRef = db.collection("spots").document(spot.getSpotId());
             DocumentSnapshot spotSnap = transaction.get(spotRef);
-            
-            if (!"reservee".equals(spotSnap.getString("status"))) {
-                throw new FirebaseFirestoreException("La place n'est pas en attente de réservation.", FirebaseFirestoreException.Code.ABORTED);
+
+            if (!"reservee".equalsIgnoreCase(spotSnap.getString("status"))) {
+                throw new FirebaseFirestoreException("La réservation n'est plus valide.", FirebaseFirestoreException.Code.ABORTED);
             }
-            
+
             transaction.update(spotRef, "status", "occupee", "startTime", System.currentTimeMillis());
             return null;
-        }).addOnSuccessListener(aVoid -> Toast.makeText(AgentGridActivity.this, "Le client est arrivé, place occupée !", Toast.LENGTH_SHORT).show())
+        }).addOnSuccessListener(aVoid -> Toast.makeText(AgentGridActivity.this, "Arrivée confirmée pour la place " + spot.getSpotId(), Toast.LENGTH_SHORT).show())
           .addOnFailureListener(e -> Toast.makeText(AgentGridActivity.this, "Erreur: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
@@ -323,27 +331,20 @@ public class AgentGridActivity extends AppCompatActivity {
         db.runTransaction((Transaction.Function<Void>) transaction -> {
             DocumentReference spotRef = db.collection("spots").document(spot.getSpotId());
             DocumentSnapshot spotSnap = transaction.get(spotRef);
-            
-            String status = spotSnap.getString("status");
-            if ("libre".equals(status)) {
-                return null;
+
+            String clientId = spotSnap.getString("clientId");
+            if (clientId != null && !clientId.isEmpty()) {
+                DocumentReference userRef = db.collection("users").document(clientId);
+                transaction.update(userRef, "activeSpotId", "");
             }
-            
+
             transaction.update(spotRef, "status", "libre", "clientId", "", "clientPlate", "", "reservedAt", 0, "startTime", 0);
             return null;
-        }).addOnSuccessListener(aVoid -> Toast.makeText(AgentGridActivity.this, "Place libérée.", Toast.LENGTH_SHORT).show())
+        }).addOnSuccessListener(aVoid -> Toast.makeText(AgentGridActivity.this, "Place " + spot.getSpotId() + " réinitialisée en Libre.", Toast.LENGTH_SHORT).show())
           .addOnFailureListener(e -> Toast.makeText(AgentGridActivity.this, "Erreur: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (spotsListener != null) {
-            spotsListener.remove();
-        }
-    }
-
-    // RecyclerView Adapter for Agent Grid using ListAdapter
+    // RecyclerView Adapter for Agent Spots using ListAdapter
     private static class AgentSpotAdapter extends ListAdapter<ParkingSpot, AgentSpotAdapter.ViewHolder> {
 
         private static final DiffUtil.ItemCallback<ParkingSpot> DIFF_CALLBACK = new DiffUtil.ItemCallback<ParkingSpot>() {
@@ -393,7 +394,7 @@ public class AgentGridActivity extends AppCompatActivity {
             holder.tvSpotStatus.setTextColor(statusUi.textColor);
             holder.cardSpotStatus.setCardBackgroundColor(statusUi.containerColor);
 
-            if (!TextUtils.isEmpty(spot.getClientPlate()) && !"libre".equalsIgnoreCase(statusUi.effectiveStatus)) {
+            if (!spot.getClientPlate().isEmpty() && !"libre".equalsIgnoreCase(statusUi.effectiveStatus)) {
                 holder.tvClientPlate.setVisibility(View.VISIBLE);
                 holder.tvClientPlate.setText(spot.getClientPlate());
             } else {

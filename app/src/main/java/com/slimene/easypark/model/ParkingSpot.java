@@ -1,4 +1,4 @@
-package com.slimene.easypark;
+package com.slimene.easypark.model;
 
 import java.util.Locale;
 import java.util.regex.Matcher;

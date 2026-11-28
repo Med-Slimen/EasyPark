@@ -1,24 +1,10 @@
-package com.slimene.easypark;
+package com.slimene.easypark.client;
 
 import android.content.Intent;
-import android.graphics.Color;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-
-import com.google.firebase.firestore.DocumentReference;
-import com.slimene.easypark.AppConfig;
-import androidx.recyclerview.widget.DiffUtil;
-import androidx.recyclerview.widget.ListAdapter;
-import com.slimene.easypark.repository.SpotRepository;
-import com.slimene.easypark.utils.MoneyFormat;
-import com.slimene.easypark.repository.Tariff;
-import com.slimene.easypark.repository.TariffRepository;
-import java.util.Objects;
-import com.slimene.easypark.utils.RoleGuard;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -27,25 +13,34 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.Transaction;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.Transaction;
+import com.slimene.easypark.R;
+import com.slimene.easypark.model.AppConfig;
+import com.slimene.easypark.model.ParkingSpot;
+import com.slimene.easypark.model.Vehicle;
+import com.slimene.easypark.repository.SpotRepository;
+import com.slimene.easypark.repository.Tariff;
+import com.slimene.easypark.repository.TariffRepository;
+import com.slimene.easypark.utils.MoneyFormat;
+import com.slimene.easypark.utils.RoleGuard;
+import com.slimene.easypark.utils.StatusChipHelper;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-
-import com.slimene.easypark.utils.StatusChipHelper;
+import java.util.Objects;
 
 public class ClientParkingMapActivity extends AppCompatActivity {
 
@@ -145,8 +140,6 @@ public class ClientParkingMapActivity extends AppCompatActivity {
                 });
     }
 
-
-
     private void listenToSpots() {
         spotsListener = spotRepository.listenToSpots(new SpotRepository.SpotsCallback() {
             @Override
@@ -207,7 +200,6 @@ public class ClientParkingMapActivity extends AppCompatActivity {
             return;
         }
 
-        // Query user's saved vehicles for selectedParkType ("voiture" or "moto")
         queryVehiclesAndPromptReservation(spot);
     }
 

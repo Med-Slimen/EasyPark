@@ -8,8 +8,8 @@ import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.firestore.Transaction;
 import com.google.firebase.firestore.WriteBatch;
-import com.slimene.easypark.AppConfig;
-import com.slimene.easypark.ParkingSpot;
+import com.slimene.easypark.model.AppConfig;
+import com.slimene.easypark.model.ParkingSpot;
 import com.slimene.easypark.utils.NaturalOrderComparator;
 
 import java.util.ArrayList;

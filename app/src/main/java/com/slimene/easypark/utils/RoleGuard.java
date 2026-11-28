@@ -8,7 +8,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.slimene.easypark.R;
-import com.slimene.easypark.User;
+import com.slimene.easypark.model.User;
 import com.slimene.easypark.repository.SessionRepository;
 
 import java.util.List;

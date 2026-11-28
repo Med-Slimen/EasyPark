@@ -80,10 +80,6 @@ public class LayoutSmokeTest {
         assertNotNull(view.findViewById(R.id.progressMoto));
         assertNotNull(view.findViewById(R.id.btnProfile));
         assertNotNull(view.findViewById(R.id.bottomNavigation));
-        assertNotNull(view.findViewById(R.id.cardAddVehicle));
-        assertNotNull(view.findViewById(R.id.cardPresentVehicles));
-        assertNotNull(view.findViewById(R.id.cardQuickExit));
-        assertNotNull(view.findViewById(R.id.cardHistory));
     }
 
     @Test

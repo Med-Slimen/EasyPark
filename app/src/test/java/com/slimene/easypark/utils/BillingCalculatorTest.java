@@ -3,7 +3,7 @@ package com.slimene.easypark.utils;
 import org.junit.Test;
 import static org.junit.Assert.*;
 import java.text.ParseException;
-import com.slimene.easypark.AppConfig;
+import com.slimene.easypark.model.AppConfig;
 
 public class BillingCalculatorTest {
 

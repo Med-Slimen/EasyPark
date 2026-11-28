@@ -25,7 +25,7 @@ import com.google.android.material.chip.ChipGroup;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
-import com.slimene.easypark.ParkingSpot;
+import com.slimene.easypark.model.ParkingSpot;
 import com.slimene.easypark.R;
 import com.slimene.easypark.utils.BillingCalculator;
 import com.slimene.easypark.utils.MoneyFormat;
@@ -43,7 +43,7 @@ import java.util.List;
 import java.util.Locale;
 
 import com.slimene.easypark.utils.RoleGuard;
-import com.slimene.easypark.AppConfig;
+import com.slimene.easypark.model.AppConfig;
 
 public class PresentVehiclesActivity extends AppCompatActivity {
 

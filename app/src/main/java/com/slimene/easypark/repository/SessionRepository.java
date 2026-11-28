@@ -7,8 +7,8 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
-import com.slimene.easypark.MainActivity;
-import com.slimene.easypark.User;
+import com.slimene.easypark.auth.MainActivity;
+import com.slimene.easypark.model.User;
 
 import java.util.HashSet;
 import java.util.Set;

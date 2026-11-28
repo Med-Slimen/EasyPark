@@ -8,7 +8,7 @@ import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.firestore.Transaction;
 import com.google.firebase.firestore.WriteBatch;
-import com.slimene.easypark.Ticket;
+import com.slimene.easypark.model.Ticket;
 import com.slimene.easypark.utils.DateUtils;
 
 import java.text.SimpleDateFormat;

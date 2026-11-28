@@ -1,13 +1,14 @@
-package com.slimene.easypark;
+package com.slimene.easypark.client;
 
 import android.content.Intent;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -18,28 +19,26 @@ import androidx.cardview.widget.CardView;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
-import android.view.LayoutInflater;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
-import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestoreException;
-import com.google.firebase.firestore.FirebaseFirestoreException;
-import android.widget.ProgressBar;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Transaction;
-import com.slimene.easypark.utils.BillingCalculator;
-import com.slimene.easypark.utils.MoneyFormat;
+import com.slimene.easypark.R;
+import com.slimene.easypark.model.AppConfig;
+import com.slimene.easypark.model.ParkingSpot;
+import com.slimene.easypark.model.Ticket;
 import com.slimene.easypark.repository.StatsRepository;
-import com.slimene.easypark.utils.RoleGuard;
 import com.slimene.easypark.repository.Tariff;
 import com.slimene.easypark.repository.TariffRepository;
+import com.slimene.easypark.utils.BillingCalculator;
+import com.slimene.easypark.utils.MoneyFormat;
+import com.slimene.easypark.utils.RoleGuard;
+import com.slimene.easypark.client.ClientWalletActivity;
 
-import java.util.HashMap;
 import java.util.Locale;
-import java.util.Map;
 
 public class ClientReservationActivity extends AppCompatActivity {
 
@@ -120,8 +119,6 @@ public class ClientReservationActivity extends AppCompatActivity {
         super.onStop();
         TariffRepository.getInstance().removeObserver(tariffObserver);
     }
-
-
 
     private void listenToUserReservation() {
         if (mAuth.getCurrentUser() == null) return;
@@ -325,11 +322,9 @@ public class ClientReservationActivity extends AppCompatActivity {
         dialog.setOnShowListener(d -> {
             Button positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             positiveButton.setOnClickListener(v -> {
-                // Stop dialog refresh loop
                 dialogHandler.removeCallbacks(dialogRunnable);
                 dialog.dismiss();
 
-                // Recalculate final cost one last time directly from startTime
                 if (currentSpot == null) return;
                 long startTime = currentSpot.getStartTime();
                 if (startTime <= 0) startTime = System.currentTimeMillis();
@@ -340,7 +335,7 @@ public class ClientReservationActivity extends AppCompatActivity {
                 BillingCalculator.BillingResult billing = BillingCalculator.compute(startTime, System.currentTimeMillis(), activeHourlyRateMillimes, AppConfig.GRACE_PERIOD_MINUTES);
 
                 if (userBalanceMillimes < billing.amountMillimes) {
-                    Toast.makeText(ClientReservationActivity.this, "Solde insuffisant ! Veuillez recharger votre portefeuille.", Toast.LENGTH_LONG).show();
+                    Snackbar.make(findViewById(android.R.id.content), "Solde insuffisant ! Veuillez recharger.", Snackbar.LENGTH_LONG).show();
                     startActivity(new Intent(ClientReservationActivity.this, ClientWalletActivity.class));
                 } else {
                     processPaymentAndRelease(startTime, billing, spotType, clientName, clientEmail);
@@ -387,34 +382,28 @@ public class ClientReservationActivity extends AppCompatActivity {
             Ticket ticket = new Ticket(
                 ticketId, currentSpot.getSpotId(), vehicleType, uid, currentSpot.getClientPlate(),
                 name, email, entryTime, System.currentTimeMillis(), billing.billedHours, billing.amountMillimes,
-                uid, "client"
+                uid, "client_wallet"
             );
             transaction.set(ticketRef, ticket);
             
-            // Reset spot
+            // Free spot
             transaction.update(spotRef, "status", "libre", "clientId", "", "clientPlate", "", "reservedAt", 0, "startTime", 0);
             
             // Increment stats
             StatsRepository.incrementRevenueInTransaction(transaction, db, billing.amountMillimes, System.currentTimeMillis());
-
+            
             return null;
         }).addOnSuccessListener(aVoid -> {
-            btnPayAndExit.setEnabled(true);
             progressBar.setVisibility(View.GONE);
-            Toast.makeText(ClientReservationActivity.this, "Paiement réussi !", Toast.LENGTH_SHORT).show();
+            Toast.makeText(ClientReservationActivity.this, "Paiement effectué et place libérée !", Toast.LENGTH_SHORT).show();
             finish();
         }).addOnFailureListener(e -> {
             btnPayAndExit.setEnabled(true);
             progressBar.setVisibility(View.GONE);
-            if (e.getMessage() != null && e.getMessage().contains("Solde insuffisant")) {
-                Toast.makeText(ClientReservationActivity.this, "Solde insuffisant ! Veuillez recharger.", Toast.LENGTH_LONG).show();
-                startActivity(new Intent(ClientReservationActivity.this, ClientWalletActivity.class));
-            } else {
-                Toast.makeText(ClientReservationActivity.this, "Erreur de paiement: " + e.getMessage(), Toast.LENGTH_LONG).show();
-            }
+            Toast.makeText(ClientReservationActivity.this, "Erreur de paiement: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         });
     }
-    
+
     @Override
     protected void onDestroy() {
         super.onDestroy();

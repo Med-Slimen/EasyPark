@@ -1,44 +1,45 @@
-package com.slimene.easypark;
+package com.slimene.easypark.client;
 
 import android.content.Context;
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.slimene.easypark.utils.NavigationHelper;
-import androidx.recyclerview.widget.DiffUtil;
-import androidx.recyclerview.widget.ListAdapter;
-import java.util.Objects;
 import com.google.firebase.firestore.ListenerRegistration;
-import java.util.Collections;
+import com.slimene.easypark.R;
+import com.slimene.easypark.model.Ticket;
+import com.slimene.easypark.utils.MoneyFormat;
+import com.slimene.easypark.utils.NavigationHelper;
+import com.slimene.easypark.utils.RoleGuard;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
-
-import com.slimene.easypark.utils.RoleGuard;
+import java.util.Objects;
 
 public class ClientHistoryActivity extends AppCompatActivity {
 
     private RecyclerView rvHistory;
     private View emptyState;
-    private View progressBar;
+    private ProgressBar progressBar;
 
     private ClientTicketAdapter adapter;
     private List<Ticket> ticketList;
@@ -56,8 +57,6 @@ public class ClientHistoryActivity extends AppCompatActivity {
         db = FirebaseFirestore.getInstance();
 
         RoleGuard.require(this, "client");
-
-
 
         rvHistory = findViewById(R.id.rvHistory);
         emptyState = findViewById(R.id.emptyState);
@@ -79,6 +78,12 @@ public class ClientHistoryActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        NavigationHelper.setupBottomNavigation(this, R.id.nav_history, false);
+    }
+
+    @Override
     protected void onStop() {
         super.onStop();
         if (ticketsListener != null) {
@@ -86,8 +91,6 @@ public class ClientHistoryActivity extends AppCompatActivity {
             ticketsListener = null;
         }
     }
-
-    // Removed setupBottomNavigation
 
     private void listenToTickets() {
         if (mAuth.getCurrentUser() == null) return;
@@ -135,7 +138,6 @@ public class ClientHistoryActivity extends AppCompatActivity {
         }
     }
 
-    // Client Ticket RecyclerView Adapter using ListAdapter
     private static class ClientTicketAdapter extends ListAdapter<Ticket, ClientTicketAdapter.ViewHolder> {
 
         private static final DiffUtil.ItemCallback<Ticket> DIFF_CALLBACK = new DiffUtil.ItemCallback<Ticket>() {
@@ -169,16 +171,18 @@ public class ClientHistoryActivity extends AppCompatActivity {
             Ticket ticket = getItem(position);
 
             String spot = ticket.getSpotId() != null ? ticket.getSpotId() : "--";
-            String vehicleType = ticket.getVehicleType() != null ? ticket.getVehicleType().toUpperCase() : "VOITURE";
-            Context ctx = holder.itemView.getContext();
-            holder.tvTicketSpot.setText(ctx.getString(R.string.spot_format, spot + " (" + vehicleType + ")"));
+            String vehicleType = ticket.getVehicleType() != null ? ticket.getVehicleType().toUpperCase(Locale.US) : "VOITURE";
+            holder.tvTicketSpot.setText("Place " + spot + " • " + vehicleType);
 
-            holder.tvTicketAmount.setText(ctx.getString(R.string.currency_format, ticket.getTotalAmount()));
+            long millimes = ticket.getAmountMillimes() != null ? ticket.getAmountMillimes() : Math.round(ticket.getTotalAmount() * 1000.0);
+            holder.tvTicketAmount.setText(MoneyFormat.format(millimes));
 
-            String plate = !ticket.getClientPlate().isEmpty() ? ticket.getClientPlate() : "Inconnu";
-            holder.tvTicketPlate.setText(ctx.getString(R.string.plate_format, plate));
+            String plate = (ticket.getClientPlate() != null && !ticket.getClientPlate().trim().isEmpty()) ? ticket.getClientPlate().trim() : "Inconnu";
+            holder.tvTicketPlate.setText(plate);
 
-            holder.tvTicketDuration.setText(ctx.getString(R.string.duration_format, String.valueOf(ticket.getDurationMinutes())));
+            long duration = ticket.getDurationMinutes();
+            holder.tvTicketDuration.setVisibility(View.VISIBLE);
+            holder.tvTicketDuration.setText("Durée : " + (duration > 0 ? duration + " min" : "1 h"));
 
             if (ticket.getTimestamp() > 0) {
                 holder.tvTicketDate.setText(dateFormat.format(new Date(ticket.getTimestamp())));
@@ -186,8 +190,6 @@ public class ClientHistoryActivity extends AppCompatActivity {
                 holder.tvTicketDate.setText("--/--/----");
             }
         }
-
-
 
         static class ViewHolder extends RecyclerView.ViewHolder {
             TextView tvTicketSpot, tvTicketAmount, tvTicketPlate, tvTicketDuration, tvTicketDate;

@@ -37,7 +37,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-import com.slimene.easypark.Ticket;
+import com.slimene.easypark.model.Ticket;
 
 public class AgentHistoryActivity extends AppCompatActivity {
 
@@ -116,6 +116,12 @@ public class AgentHistoryActivity extends AppCompatActivity {
         });
 
         loadTickets();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        NavigationHelper.setupBottomNavigation(this, R.id.nav_admin_history, true);
     }
 
     private void loadTickets() {
@@ -260,26 +266,27 @@ public class AgentHistoryActivity extends AppCompatActivity {
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             Ticket t = getItem(position);
-            
+
             String spot = t.getSpotId() != null ? t.getSpotId() : "--";
             String vType = t.getVehicleType() != null ? t.getVehicleType().toUpperCase() : "VOITURE";
-            holder.tvTicketSpot.setText("Place " + spot + " (" + vType + ")");
+            holder.tvTicketSpot.setText("Place " + spot + " • " + vType);
 
-            double amount = t.getAmountMillimes() != null ? t.getAmountMillimes() / 1000.0 : t.getTotalAmount();
-            holder.tvTicketAmount.setText(String.format(Locale.getDefault(), "%.3f DT", amount));
+            long millimes = t.getAmountMillimes() != null ? t.getAmountMillimes() : Math.round(t.getTotalAmount() * 1000.0);
+            holder.tvTicketAmount.setText(MoneyFormat.format(millimes));
 
-            String plate = !t.getClientPlate().isEmpty() ? t.getClientPlate() : "Inconnu";
-            holder.tvTicketPlate.setText("Matricule : " + plate);
+            String plate = (t.getClientPlate() != null && !t.getClientPlate().trim().isEmpty()) ? t.getClientPlate().trim() : "Inconnu";
+            holder.tvTicketPlate.setText(plate);
 
             long duration = t.getDurationMinutes();
-            holder.tvTicketDuration.setText("Durée : " + duration + " min");
+            holder.tvTicketDuration.setVisibility(View.VISIBLE);
+            holder.tvTicketDuration.setText("Durée : " + (duration > 0 ? duration + " min" : "1 h"));
 
             if (t.getTimestamp() > 0) {
                 holder.tvTicketDate.setText(dateFormat.format(new Date(t.getTimestamp())));
             } else {
                 holder.tvTicketDate.setText("--/--/----");
             }
-            
+
             holder.itemView.setOnClickListener(v -> {
                 Intent intent = new Intent(AgentHistoryActivity.this, TicketReceiptActivity.class);
                 intent.putExtra("ticketId", t.getTicketId());

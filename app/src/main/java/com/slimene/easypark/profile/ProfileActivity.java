@@ -1,4 +1,4 @@
-package com.slimene.easypark;
+package com.slimene.easypark.profile;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -17,16 +17,15 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.snackbar.Snackbar;
-import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException;
-import android.widget.EditText;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.EmailAuthProvider;
-
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.slimene.easypark.R;
 import com.slimene.easypark.repository.SpotRepository;
 import com.slimene.easypark.repository.StatsRepository;
 import com.slimene.easypark.utils.RoleGuard;
@@ -183,16 +182,15 @@ public class ProfileActivity extends AppCompatActivity {
         db.collection("users").document(uid)
                 .update("fullName", fullName)
                 .addOnSuccessListener(aVoid -> {
-                    new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                        progressBar.setVisibility(View.GONE);
-                        btnSaveProfile.setEnabled(true);
-                        Toast.makeText(ProfileActivity.this, "Profil mis à jour avec succès !", Toast.LENGTH_SHORT).show();
-                    }, 800);
+                    progressBar.setVisibility(View.GONE);
+                    btnSaveProfile.setEnabled(true);
+                    updateInitials(fullName);
+                    Snackbar.make(findViewById(android.R.id.content), "Profil mis à jour !", Snackbar.LENGTH_SHORT).show();
                 })
                 .addOnFailureListener(e -> {
                     progressBar.setVisibility(View.GONE);
                     btnSaveProfile.setEnabled(true);
-                    Toast.makeText(ProfileActivity.this, "Erreur mise à jour: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    Snackbar.make(findViewById(android.R.id.content), "Erreur mise à jour: " + e.getMessage(), Snackbar.LENGTH_SHORT).show();
                 });
     }
 
@@ -210,65 +208,87 @@ public class ProfileActivity extends AppCompatActivity {
         btnUpdatePassword.setEnabled(false);
 
         user.updatePassword(newPassword)
-                .addOnSuccessListener(aVoid -> {
+                .addOnCompleteListener(task -> {
                     progressBar.setVisibility(View.GONE);
                     btnUpdatePassword.setEnabled(true);
-                    etNewPassword.setText("");
-                    Toast.makeText(ProfileActivity.this, "Mot de passe mis à jour avec succès !", Toast.LENGTH_SHORT).show();
-                })
-                .addOnFailureListener(e -> {
-                    progressBar.setVisibility(View.GONE);
-                    btnUpdatePassword.setEnabled(true);
-                    if (e instanceof FirebaseAuthRecentLoginRequiredException) {
-                      promptReauthAndRetryUpdate(newPassword);
-                  } else {
-                      Toast.makeText(ProfileActivity.this, "Erreur mise à jour mot de passe: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                  }
+
+                    if (task.isSuccessful()) {
+                        etNewPassword.setText("");
+                        Snackbar.make(findViewById(android.R.id.content), "Mot de passe mis à jour !", Snackbar.LENGTH_LONG).show();
+                    } else {
+                        Exception e = task.getException();
+                        if (e instanceof FirebaseAuthRecentLoginRequiredException) {
+                            promptReauthenticationAndRetryPassword(newPassword);
+                        } else {
+                            String msg = e != null ? e.getMessage() : "Erreur de mise à jour";
+                            Snackbar.make(findViewById(android.R.id.content), msg, Snackbar.LENGTH_LONG).show();
+                        }
+                    }
+                });
+    }
+
+    private void promptReauthenticationAndRetryPassword(String newPassword) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Re-authentification requise");
+        builder.setMessage("Pour des raisons de sécurité, veuillez entrer votre mot de passe actuel :");
+
+        final EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        builder.setView(input);
+
+        builder.setPositiveButton("Valider", (dialog, which) -> {
+            String currentPassword = input.getText().toString().trim();
+            if (!TextUtils.isEmpty(currentPassword)) {
+                reauthenticateAndChangePassword(currentPassword, newPassword);
+            }
+        });
+
+        builder.setNegativeButton("Annuler", (dialog, which) -> dialog.dismiss());
+        builder.show();
+    }
+
+    private void reauthenticateAndChangePassword(String currentPassword, String newPassword) {
+        FirebaseUser user = mAuth.getCurrentUser();
+        if (user == null || userEmailStr.isEmpty()) return;
+
+        progressBar.setVisibility(View.VISIBLE);
+
+        AuthCredential credential = EmailAuthProvider.getCredential(userEmailStr, currentPassword);
+        user.reauthenticate(credential)
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful()) {
+                        user.updatePassword(newPassword)
+                                .addOnCompleteListener(updateTask -> {
+                                    progressBar.setVisibility(View.GONE);
+                                    if (updateTask.isSuccessful()) {
+                                        etNewPassword.setText("");
+                                        Snackbar.make(findViewById(android.R.id.content), "Mot de passe mis à jour !", Snackbar.LENGTH_LONG).show();
+                                    } else {
+                                        String msg = updateTask.getException() != null ? updateTask.getException().getMessage() : "Erreur de mise à jour";
+                                        Snackbar.make(findViewById(android.R.id.content), msg, Snackbar.LENGTH_LONG).show();
+                                    }
+                                });
+                    } else {
+                        progressBar.setVisibility(View.GONE);
+                        Snackbar.make(findViewById(android.R.id.content), "Mot de passe actuel incorrect.", Snackbar.LENGTH_LONG).show();
+                    }
                 });
     }
 
     private void sendResetEmail() {
-        if (TextUtils.isEmpty(userEmailStr)) {
-            Toast.makeText(this, "Email introuvable", Toast.LENGTH_SHORT).show();
-            return;
-        }
+        if (userEmailStr.isEmpty()) return;
 
         progressBar.setVisibility(View.VISIBLE);
 
         mAuth.sendPasswordResetEmail(userEmailStr)
-                .addOnSuccessListener(aVoid -> {
+                .addOnCompleteListener(task -> {
                     progressBar.setVisibility(View.GONE);
-                    Toast.makeText(ProfileActivity.this, "Email de réinitialisation envoyé à " + userEmailStr, Toast.LENGTH_LONG).show();
-                })
-                .addOnFailureListener(e -> {
-                    progressBar.setVisibility(View.GONE);
-                    Toast.makeText(ProfileActivity.this, "Erreur d'envoi: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                });
-    }
-
-    private void promptReauthAndRetryUpdate(String newPassword) {
-        EditText input = new EditText(this);
-        input.setHint("Mot de passe actuel");
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-
-        new AlertDialog.Builder(this)
-                .setTitle("Réauthentification requise")
-                .setMessage("Veuillez saisir votre mot de passe actuel pour continuer.")
-                .setView(input)
-                .setPositiveButton("Confirmer", (dialog, which) -> {
-                    String oldPassword = input.getText().toString().trim();
-                    if (!oldPassword.isEmpty() && mAuth.getCurrentUser() != null && mAuth.getCurrentUser().getEmail() != null) {
-                        AuthCredential credential = EmailAuthProvider.getCredential(mAuth.getCurrentUser().getEmail(), oldPassword);
-                        mAuth.getCurrentUser().reauthenticate(credential)
-                                .addOnSuccessListener(aVoid -> {
-                                    mAuth.getCurrentUser().updatePassword(newPassword).addOnSuccessListener(a -> {
-                                        Toast.makeText(ProfileActivity.this, "Mot de passe mis à jour avec succès !", Toast.LENGTH_SHORT).show();
-                                    }).addOnFailureListener(e -> Toast.makeText(ProfileActivity.this, "Erreur: " + e.getMessage(), Toast.LENGTH_LONG).show());
-                                })
-                                .addOnFailureListener(e -> Toast.makeText(ProfileActivity.this, "Échec de réauthentification: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                    if (task.isSuccessful()) {
+                        Snackbar.make(findViewById(android.R.id.content), "Email de réinitialisation envoyé à " + userEmailStr, Snackbar.LENGTH_LONG).show();
+                    } else {
+                        String msg = task.getException() != null ? task.getException().getMessage() : "Erreur d'envoi";
+                        Snackbar.make(findViewById(android.R.id.content), msg, Snackbar.LENGTH_LONG).show();
                     }
-                })
-                .setNegativeButton("Annuler", null)
-                .show();
+                });
     }
 }
