@@ -33,7 +33,11 @@ public class CardValidator {
         return clean.startsWith("34") || clean.startsWith("37");
     }
 
-    public static boolean isValidCvv(String cardNumber, String cvv) {
+    public static boolean isValidCvv(String cvv) {
         return cvv != null && cvv.matches("\\d{3}");
+    }
+
+    public static boolean isValidCvv(String cardNumber, String cvv) {
+        return isValidCvv(cvv);
     }
 }
