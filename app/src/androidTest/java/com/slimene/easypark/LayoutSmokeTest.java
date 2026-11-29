@@ -179,16 +179,6 @@ public class LayoutSmokeTest {
         assertNotNull(view.findViewById(R.id.progressBar));
     }
 
-    @Test
-    public void testActivityAddVehicleEntryLayoutIds() {
-        View view = inflater.inflate(R.layout.activity_add_vehicle_entry, null);
-        assertNotNull(view.findViewById(R.id.toolbar));
-        assertNotNull(view.findViewById(R.id.etPlate));
-        assertNotNull(view.findViewById(R.id.toggleGroupType));
-        assertNotNull(view.findViewById(R.id.actvSpot));
-        assertNotNull(view.findViewById(R.id.btnConfirm));
-        assertNotNull(view.findViewById(R.id.progressBar));
-    }
 
     @Test
     public void testActivityPresentVehiclesLayoutIds() {

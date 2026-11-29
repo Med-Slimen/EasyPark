@@ -69,10 +69,6 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".agent.AddVehicleEntryActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
             android:name=".agent.PresentVehiclesActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

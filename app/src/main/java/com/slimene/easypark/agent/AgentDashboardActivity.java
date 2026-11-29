@@ -20,6 +20,7 @@ import com.slimene.easypark.repository.SpotRepository;
 import com.slimene.easypark.repository.StatsRepository;
 import com.slimene.easypark.repository.Tariff;
 import com.slimene.easypark.repository.TariffRepository;
+import com.slimene.easypark.utils.AiAssistantBottomSheet;
 import com.slimene.easypark.utils.MoneyFormat;
 import com.slimene.easypark.utils.NavigationHelper;
 import com.slimene.easypark.utils.RoleGuard;
@@ -93,8 +94,17 @@ public class AgentDashboardActivity extends AppCompatActivity {
         progressMoto = findViewById(R.id.progressMoto);
 
         ImageButton btnProfile = findViewById(R.id.btnProfile);
+        ImageButton btnAiAssistant = findViewById(R.id.btnAiAssistant);
+
         if (btnProfile != null) {
             btnProfile.setOnClickListener(v -> startActivity(new Intent(this, ProfileActivity.class)));
+        }
+
+        if (btnAiAssistant != null) {
+            btnAiAssistant.setOnClickListener(v -> {
+                AiAssistantBottomSheet bottomSheet = new AiAssistantBottomSheet();
+                bottomSheet.show(getSupportFragmentManager(), "AiAssistantBottomSheet");
+            });
         }
 
         NavigationHelper.setupBottomNavigation(this, R.id.nav_admin_dash, true);
